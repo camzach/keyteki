@@ -7,29 +7,12 @@ const Socket = require('./socket');
 const { userFromToken } = require('./session');
 const { decodeScenario } = require('./scenario/payload.js');
 const { detectBinary } = require('./util');
+const GameCommands = require('./game/GameCommands');
 
 // Finished puzzles are closed after this long, abandoned ones after the
 // reconnect window used by Game#isEmpty.
 const FINISHED_GAME_TIMEOUT = 20 * 60 * 1000;
 const SWEEP_INTERVAL = 30 * 1000;
-
-// The only game methods a client may invoke by name.
-const GAME_COMMANDS = new Set([
-    'cardClicked',
-    'changeActiveHouse',
-    'changeStat',
-    'chat',
-    'clickProphecy',
-    'clickTide',
-    'drop',
-    'forcePass',
-    'menuButton',
-    'menuItemClick',
-    'modifyKey',
-    'shuffleDeck',
-    'toggleManualMode',
-    'toggleOptionSetting'
-]);
 
 /**
  * Hosts puzzle games on a socket.io server. Players are anonymous: the client
@@ -386,14 +369,14 @@ class PuzzleServer {
             return;
         }
 
-        if (!GAME_COMMANDS.has(command) || !(game[command] instanceof Function)) {
+        if (!GameCommands.isCommand(command)) {
             return;
         }
 
         this.runAndCatchErrors(game, () => {
             game.notePlayerEvent(socket.user.username);
 
-            game[command](socket.user.username, ...args);
+            game.commands[command](socket.user.username, ...args);
 
             game.continue();
 

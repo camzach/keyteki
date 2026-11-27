@@ -422,6 +422,17 @@ class PutIntoPlayAction extends CardGameAction {
                     myControl: control
                 });
 
+                // A replacement effect may have sent the card elsewhere instead
+                // (e.g. an abducted card leaving archives goes to its owner's hand)
+                if (card.location !== 'play area') {
+                    return;
+                }
+
+                // Snapshot neighbors at the moment of entering play, so "played
+                // adjacent to" conditions aren't affected by later effects
+                // (e.g. a Play: ability making a token creature)
+                event.neighbors = card.neighbors;
+
                 if (control) {
                     card.updateEffectContexts();
                 }

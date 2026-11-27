@@ -3,6 +3,7 @@ const moment = require('moment');
 
 const Constants = require('../constants');
 const ChatCommands = require('./chatcommands');
+const GameCommands = require('./GameCommands');
 const GameChat = require('./gamechat');
 const EffectEngine = require('./effectengine');
 const Player = require('./player');
@@ -35,6 +36,7 @@ const TimeLimit = require('./TimeLimit');
 const PlainTextGameChatFormatter = require('./PlainTextGameChatFormatter');
 const CardVisibility = require('./CardVisibility');
 const { isGoalMet } = require('../scenario/goal');
+const GameStats = require('./GameStats');
 
 /**
  * @import {EventName} from './Events/types');
@@ -49,6 +51,7 @@ class Game extends EventEmitter {
         this.cancelPromptUsed = false;
         this.challonge = details.challonge;
         this.chatCommands = new ChatCommands(this);
+        this.commands = new GameCommands(this);
         this.createdAt = new Date();
         this.currentAbilityWindow = null;
         this.currentActionWindow = null;
@@ -64,6 +67,7 @@ class Game extends EventEmitter {
         this.hideDeckLists = details.hideDeckLists;
         this.id = details.id;
         this.manualMode = false;
+        this.manualModeUsed = false;
         this.muteSpectators = details.muteSpectators;
         this.name = details.name;
         this.owner = details.owner.username;
@@ -104,6 +108,7 @@ class Game extends EventEmitter {
         this.cardData = options.cardData || [];
 
         this.cardVisibility = new CardVisibility(this);
+        this.stats = new GameStats(this);
 
         for (const player of Object.values(details.players)) {
             this.playersAndSpectators[player.user.username] = new Player(
@@ -1680,9 +1685,15 @@ class Game extends EventEmitter {
         let players = this.getPlayers().map((player) => {
             return {
                 deck: player.deckData.identity,
+                // Alliance and standalone decks aren't single Master Vault decks, so they get no deck record
+                deckUuid:
+                    player.deckData.isAlliance || player.deckData.isStandalone
+                        ? undefined
+                        : player.deckData.uuid,
                 houses: player.houses,
                 keys: player.keys,
                 name: player.name,
+                stats: this.stats.getPlayerStats(player),
                 turn: player.turn,
                 wins: player.wins
             };
