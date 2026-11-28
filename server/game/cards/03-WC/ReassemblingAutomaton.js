@@ -5,13 +5,22 @@ class ReassemblingAutomaton extends Card {
     setupCardAbilities() {
         this.destroyed({
             condition: (context) => context.player.creaturesInPlay.length > 1,
-            effect: 'fully heal it, exhaust it, and move it to a flank',
+            effect: 'replace its destruction',
             handler: (context) => {
                 context.event.replacementHandler = (leavesPlayEvent) => {
                     const card = leavesPlayEvent.card;
-                    card.removeToken('damage');
-                    card.exhausted = true;
-                    context.game.actions.moveToFlank().resolve(card, context);
+                    context.game.addMessage(
+                        '{0} uses {1} to fully heal it, exhaust it, and move it to a flank',
+                        context.player,
+                        context.source
+                    );
+                    context.game.actions
+                        .sequential([
+                            context.game.actions.heal({ fully: true }),
+                            context.game.actions.exhaust(),
+                            context.game.actions.moveToFlank()
+                        ])
+                        .resolve(card, context);
                 };
             }
         });

@@ -6,14 +6,23 @@ class LeyEarlOfHurl extends Card {
     setupCardAbilities() {
         this.destroyed({
             condition: (context) => !context.source.isOnFlank(),
-            effect: 'fully heal it, exhaust it, ward it, and move it to a flank',
+            effect: 'replace its destruction',
             handler: (context) => {
                 context.event.replacementHandler = (leavesPlayEvent) => {
                     const card = leavesPlayEvent.card;
-                    card.removeToken('damage');
-                    card.exhausted = true;
-                    card.ward();
-                    context.game.actions.moveToFlank().resolve(card, context);
+                    context.game.addMessage(
+                        '{0} uses {1} to fully heal it, exhaust it, ward it, and move it to a flank',
+                        context.player,
+                        context.source
+                    );
+                    context.game.actions
+                        .sequential([
+                            context.game.actions.heal({ fully: true }),
+                            context.game.actions.exhaust(),
+                            context.game.actions.ward(),
+                            context.game.actions.moveToFlank()
+                        ])
+                        .resolve(card, context);
                 };
             }
         });
