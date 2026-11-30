@@ -7,11 +7,10 @@
  * placeholder with no socket, so scenarios should be solvable within one turn.
  */
 
-const Game = require('../game/game.js');
 const GiganticCard = require('../game/GiganticCard.js');
 const cardClasses = require('../game/cards');
-const Settings = require('../settings.js');
 const logger = require('../log.js');
+const { createScenarioGame, makeScenarioUser } = require('./game-setup.js');
 const { describeCondition } = require('./goal.js');
 const { applySetupTest } = require('../../test/helpers/setupTest.js');
 const { buildFlow, cardsByCode, deckBuilder } = require('./runner.js');
@@ -231,10 +230,7 @@ function makeOpponent() {
     return {
         id: 'scenario-opponent',
         name: OPPONENT_NAME,
-        user: Settings.getUserWithDefaultsSet({
-            username: OPPONENT_NAME,
-            settings: { optionSettings: { orderForcedAbilities: true } }
-        })
+        user: makeScenarioUser(OPPONENT_NAME)
     };
 }
 
@@ -255,7 +251,7 @@ function buildScenarioGame(scenario, { router, details, cardData = cardsByCode }
     }
 
     const creatorName = creator.user.username;
-    const game = new Game(
+    const game = createScenarioGame(
         {
             ...details,
             allowSpectators: false,
@@ -264,11 +260,6 @@ function buildScenarioGame(scenario, { router, details, cardData = cardsByCode }
         },
         { router, cardData }
     );
-    game.started = true;
-    game.startedAt = new Date();
-    for (const player of game.getPlayers()) {
-        game.setWins(player.name, 0);
-    }
 
     const playerNames = [creatorName, OPPONENT_NAME];
     const flow = buildFlow(game, playerNames);

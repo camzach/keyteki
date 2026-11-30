@@ -15,9 +15,8 @@
 const path = require('path');
 const { randomUUID } = require('node:crypto');
 
-const Game = require('../game/game.js');
-const Settings = require('../settings.js');
 const logger = require('../log.js');
+const { createScenarioGame, makeScenarioUser } = require('./game-setup.js');
 const DeckBuilder = require('../../test/helpers/deckbuilder.js');
 const PlayerInteractionWrapper = require('../../test/helpers/playerinteractionwrapper.js');
 const { cardCamel, getChatString } = require('../../test/helpers/chat-utils.js');
@@ -46,16 +45,9 @@ function makeNoopExpect() {
     return proxy;
 }
 
-function makeUser(username) {
-    return Settings.getUserWithDefaultsSet({
-        username,
-        settings: { optionSettings: { orderForcedAbilities: true } }
-    });
-}
-
 function buildGameDetails(gameId) {
-    const ownerUser = makeUser(PLAYER_NAMES[0]);
-    const opponentUser = makeUser(PLAYER_NAMES[1]);
+    const ownerUser = makeScenarioUser(PLAYER_NAMES[0]);
+    const opponentUser = makeScenarioUser(PLAYER_NAMES[1]);
     return {
         name: 'Scenario',
         id: gameId,
@@ -374,14 +366,8 @@ function runScenario(scenarioPath, { router, gameId, hooksOnly = false } = {}) {
     const scenarioFn = loadScenario(scenarioPath, { hooksOnly });
     const details = buildGameDetails(gameId || randomUUID());
 
-    const game = new Game(details, { router, cardData: cardsByCode });
+    const game = createScenarioGame(details, { router, cardData: cardsByCode });
     game.scenarioPath = scenarioPath;
-    game.started = true;
-    game.startedAt = new Date();
-
-    for (const player of game.getPlayers()) {
-        game.setWins(player.name, 0);
-    }
 
     const context = buildContext(game);
     const prevExpect = global.expect;
