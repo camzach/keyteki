@@ -274,6 +274,7 @@ function buildScenarioGame(scenario, { router, details, cardData = cardsByCode }
     try {
         applySetupTest(
             {
+                noFiller: true,
                 player1: toSetupOptions(scenario.player1),
                 player2: toSetupOptions(scenario.player2)
             },

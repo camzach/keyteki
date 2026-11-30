@@ -72,10 +72,22 @@ function buildGameDetails(gameId) {
 function dryLoad(absPath) {
     // Install global stubs so spec files (which call describe/it/beforeEach at
     // module top-level) can be required without vitest present.
-    const root = { name: '', beforeEach: [], afterEach: [], children: [], its: [] };
+    const root = {
+        name: '',
+        beforeEach: [],
+        afterEach: [],
+        children: [],
+        its: []
+    };
     const stack = [root];
     const describeImpl = function (name, fn) {
-        const suite = { name, beforeEach: [], afterEach: [], children: [], its: [] };
+        const suite = {
+            name,
+            beforeEach: [],
+            afterEach: [],
+            children: [],
+            its: []
+        };
         stack[stack.length - 1].children.push(suite);
         stack.push(suite);
         try {
@@ -319,23 +331,26 @@ function buildContext(game) {
     };
 
     context.setupTest = function (options = {}) {
-        applySetupTest(options, {
-            game,
-            player1: flow.player1,
-            player2: flow.player2,
-            startGame: flow.startGame,
-            keepCards: flow.keepCards,
-            deckBuilder,
-            cardRegistry: context,
-            playerNames: PLAYER_NAMES,
-            prepareDeck: (deck, idx) => {
-                // Default to CotA so the identity card image renders a real
-                // set icon.
-                deck.expansion = deck.expansion || 341;
-                // A uuid is required for the player bar to render house icons.
-                deck.uuid = deck.uuid || `scenario-${PLAYER_NAMES[idx]}-deck`;
+        applySetupTest(
+            { ...options, noFiller: true },
+            {
+                game,
+                player1: flow.player1,
+                player2: flow.player2,
+                startGame: flow.startGame,
+                keepCards: flow.keepCards,
+                deckBuilder,
+                cardRegistry: context,
+                playerNames: PLAYER_NAMES,
+                prepareDeck: (deck, idx) => {
+                    // Default to CotA so the identity card image renders a real
+                    // set icon.
+                    deck.expansion = deck.expansion || 341;
+                    // A uuid is required for the player bar to render house icons.
+                    deck.uuid = deck.uuid || `scenario-${PLAYER_NAMES[idx]}-deck`;
+                }
             }
-        });
+        );
     };
 
     return context;

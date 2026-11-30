@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const logger = require('../../../server/log.js');
 const { decodeScenario } = require('../../../server/scenario/payload.js');
-const { main, scenarioFromGame } = require('../../../server/scenario/export.js');
+const { exportSpec, main, scenarioFromGame } = require('../../../server/scenario/export.js');
 
 const EXAMPLE_SPEC_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'example-spec-'));
 const EXAMPLE_SPEC = path.join(EXAMPLE_SPEC_DIR, 'Example.spec.js');
@@ -18,6 +18,23 @@ fs.writeFileSync(
         "describe('Example', function () {",
         '    beforeEach(function () {',
         "        this.setupTest({ player1: { house: 'brobnar', amber: 6, inPlay: ['troll'] } });",
+        '    });',
+        "    it('exports the board', function () {});",
+        '});'
+    ].join('\n')
+);
+
+const NO_FILLER_SPEC = path.join(EXAMPLE_SPEC_DIR, 'NoFiller.spec.js');
+
+fs.writeFileSync(
+    NO_FILLER_SPEC,
+    [
+        "describe('No filler', function () {",
+        '    beforeEach(function () {',
+        "        this.setupTest({ player1: { house: 'brobnar', hand: ['anger'], deck: ['bumpsy'] } });",
+        '        this.player1.endTurn();',
+        "        this.player2.clickPrompt('untamed');",
+        '        this.player2.endTurn();',
         '    });',
         "    it('exports the board', function () {});",
         '});'
@@ -95,6 +112,13 @@ describe('scenario export CLI', function () {
 
         expect(this.error).toHaveBeenCalledWith(expect.stringContaining('Usage:'));
         expect(this.log).not.toHaveBeenCalled();
+    });
+
+    it('exports exact decks without setupTest filler', function () {
+        const scenario = decodeScenario(exportSpec(NO_FILLER_SPEC));
+
+        expect(scenario.player1.deck || []).toEqual([]);
+        expect([...(scenario.player1.hand || [])].sort()).toEqual(['anger', 'bumpsy']);
     });
 });
 

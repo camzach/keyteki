@@ -56,8 +56,9 @@ class DeckBuilder {
 
     /*
         options: as player1 and player2 are described in setupTest #1514
+        noFiller: skip padding the deck up to the minimum size
     */
-    customDeck(player = {}) {
+    customDeck(player = {}, { noFiller = false } = {}) {
         let deck = [];
 
         for (let zone of ['deck', 'hand', 'inPlay', 'discard', 'archives']) {
@@ -109,8 +110,10 @@ class DeckBuilder {
             );
         }
 
-        while (deck.length < minDeck) {
-            deck = deck.concat(defaultFiller[houses[0]]);
+        if (!noFiller) {
+            while (deck.length < minDeck) {
+                deck = deck.concat(defaultFiller[houses[0]]);
+            }
         }
 
         return this.buildDeck(

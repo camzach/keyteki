@@ -9,6 +9,7 @@ const { cardCamel } = require('./chat-utils.js');
  * or initialisation steps are added.
  *
  * @param {Object} options - test setup options (player1/player2 state, phase, gameFormat)
+ * @param {boolean} [options.noFiller] - skip padding decks to the minimum size (scenario codes)
  * @param {Object} ctx
  * @param {Object} ctx.game - the Game instance
  * @param {Object} ctx.player1 - PlayerInteractionWrapper for player 1
@@ -35,8 +36,8 @@ function applySetupTest(options, ctx) {
         if (!options.player2.name) options.player2.name = ctx.playerNames[1];
     }
 
-    const player1Deck = deckBuilder.customDeck(options.player1);
-    const player2Deck = deckBuilder.customDeck(options.player2);
+    const player1Deck = deckBuilder.customDeck(options.player1, { noFiller: options.noFiller });
+    const player2Deck = deckBuilder.customDeck(options.player2, { noFiller: options.noFiller });
     if (ctx.prepareDeck) {
         ctx.prepareDeck(player1Deck, 0);
         ctx.prepareDeck(player2Deck, 1);
