@@ -141,6 +141,10 @@ function validateCardEntry(entry, zone, path, errors) {
             errors.push(`${path}.tokens must be an object of token counts`);
         } else {
             for (const [type, count] of Object.entries(entry.tokens)) {
+                if (type === 'armor') {
+                    errors.push(`${path}.tokens.armor is derived and cannot be set`);
+                    continue;
+                }
                 if (!/^[a-z]+$/.test(type) || !Number.isInteger(count) || count < 1 || count > 99) {
                     errors.push(`${path}.tokens.${type} must be an integer between 1 and 99`);
                 }

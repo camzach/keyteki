@@ -119,9 +119,9 @@ const scenarioSchema = {
             properties: {
                 card: { $ref: '#/$defs/cardLabel' },
                 tokens: {
-                    description: 'Absolute counts; they replace printed values such as armor.',
+                    description: 'Absolute counts; armor is derived and cannot be set.',
                     type: 'object',
-                    propertyNames: { pattern: '^[a-z]+$' },
+                    propertyNames: { pattern: '^(?!armor$)[a-z]+$' },
                     additionalProperties: {
                         type: 'integer',
                         minimum: 1,

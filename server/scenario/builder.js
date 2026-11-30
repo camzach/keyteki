@@ -122,8 +122,13 @@ function applyBoardDetails(wrapper, side = {}) {
             composeGigantic(wrapper, card);
         }
 
-        // Token counts are absolute, so they replace any printed values (e.g. armor).
+        // Token counts are absolute, so they replace any printed values.
+        // Armor is derived by checkGameState from armorTotal/armorUsed and is
+        // recomputed on every token write, so it cannot be set here.
         for (const [type, count] of Object.entries(entry.tokens || {})) {
+            if (type === 'armor') {
+                continue;
+            }
             card.setToken(type, count);
         }
 
