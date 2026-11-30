@@ -154,16 +154,6 @@ function applyBoardDetails(wrapper, side = {}) {
     for (const label of [...(side.purged || [])].reverse()) {
         wrapper.moveCard(wrapper.findCardByName(label, 'deck'), 'purged');
     }
-
-    const deckCards = wrapper.mixedListToCardList(side.deck, 'deck');
-    for (const card of [...deckCards].reverse()) {
-        wrapper.moveCard(card, 'deck');
-    }
-
-    // The test deck builder pads decks with filler; only the listed cards stay.
-    for (const card of wrapper.player.deck.slice(deckCards.length)) {
-        wrapper.player.removeCardFromPile(card);
-    }
 }
 
 // A card can be controlled by one player but owned by the other (e.g. Collar of
