@@ -23,9 +23,12 @@ const DEFAULT_EXPANSION = 341;
 function normaliseSide(side = {}) {
     return {
         ...side,
-        inPlay: (side.inPlay || []).map((entry) =>
-            typeof entry === 'string' ? { card: entry } : entry
-        )
+        inPlay: (side.inPlay || []).map((entry) => {
+            const normalised = typeof entry === 'string' ? { card: entry } : entry;
+            const partner = giganticPartnerId(normalised.card);
+
+            return partner ? { ...normalised, giganticPartner: partner } : normalised;
+        })
     };
 }
 
@@ -52,9 +55,7 @@ function toSetupOptions(side = {}) {
         ...(entry.upgrades || []),
         ...(entry.under || [])
     ]);
-    const giganticPartners = entries
-        .map((entry) => giganticPartnerId(entry.card))
-        .filter((id) => id);
+    const giganticPartners = entries.map((entry) => entry.giganticPartner).filter((id) => id);
 
     return {
         house: side.house,
@@ -71,9 +72,9 @@ function toSetupOptions(side = {}) {
 }
 
 // Mirrors the composition done by PutIntoPlayAction when a gigantic creature is played.
-function composeGigantic(wrapper, card) {
+function composeGigantic(wrapper, card, partnerId) {
     const player = wrapper.player;
-    const part = player.deck.find((c) => c.id === card.compositeId);
+    const part = player.deck.find((c) => c.id === partnerId);
     const oldTopOfDeck = player.deck[0];
 
     player.removeCardFromPile(part);
@@ -123,7 +124,7 @@ function applyBoardDetails(wrapper, side = {}) {
         const card = cardsInPlay[index];
 
         if (card.gigantic && !card.composedPart) {
-            composeGigantic(wrapper, card);
+            composeGigantic(wrapper, card, entry.giganticPartner);
         }
 
         // Token counts are absolute, so they replace any printed values.
