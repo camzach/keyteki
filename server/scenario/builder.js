@@ -124,16 +124,18 @@ function applyBoardDetails(wrapper, side = {}) {
 
         // Token counts are absolute, so they replace any printed values.
         // Armor is derived by checkGameState from armorTotal/armorUsed and is
-        // recomputed on every token write, so it cannot be set here.
+        // recomputed on every token write, so it cannot be set here. Writes go
+        // straight to the token map so the state check is deferred until the
+        // whole board (including upgrades that may change power/armor) is in
+        // place; buildScenarioGame performs that check once at the end.
         for (const [type, count] of Object.entries(entry.tokens || {})) {
-            if (type === 'armor') {
-                continue;
+            if (type !== 'armor') {
+                card.tokens[type] = count;
             }
-            card.setToken(type, count);
         }
 
         if (entry.damage) {
-            card.damage = entry.damage;
+            card.tokens.damage = entry.damage;
         }
 
         if (entry.exhausted) {
