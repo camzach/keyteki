@@ -18,10 +18,15 @@ const { buildFlow, cardsByCode, deckBuilder } = require('./runner.js');
 const OPPONENT_NAME = 'Puzzle Opponent';
 const DEFAULT_EXPANSION = 341;
 
-function normaliseInPlay(side) {
-    return (side.inPlay || []).map((entry) =>
-        typeof entry === 'string' ? { card: entry } : entry
-    );
+// The payload keeps plain in-play cards as bare labels. Normalise them once at
+// the boundary so the board-building helpers all see the same entry shape.
+function normaliseSide(side = {}) {
+    return {
+        ...side,
+        inPlay: (side.inPlay || []).map((entry) =>
+            typeof entry === 'string' ? { card: entry } : entry
+        )
+    };
 }
 
 // The id of the other half when the label is one half of a gigantic creature.
@@ -42,7 +47,7 @@ function giganticPartnerId(label) {
  * they are added to the deck and moved later.
  */
 function toSetupOptions(side = {}) {
-    const entries = normaliseInPlay(side);
+    const entries = side.inPlay || [];
     const upgrades = entries.flatMap((entry) => [
         ...(entry.upgrades || []),
         ...(entry.under || [])
@@ -105,7 +110,7 @@ function placeUnder(wrapper, label, parent) {
 }
 
 function applyBoardDetails(wrapper, side = {}) {
-    const entries = normaliseInPlay(side);
+    const entries = side.inPlay || [];
     const cardsInPlay = wrapper.inPlay.slice();
 
     if (cardsInPlay.length !== entries.length) {
@@ -164,7 +169,7 @@ function applyOwnership(wrappers, scenario) {
     wrappers.forEach((wrapper, index) => {
         const cardsInPlay = wrapper.inPlay.slice();
 
-        normaliseInPlay(scenario[`player${index + 1}`] || {}).forEach((entry, cardIndex) => {
+        (scenario[`player${index + 1}`]?.inPlay || []).forEach((entry, cardIndex) => {
             if (!entry.owner || entry.owner === index + 1) {
                 return;
             }
@@ -254,6 +259,10 @@ function buildScenarioGame(scenario, { router, details, cardData = cardsByCode }
     const playerNames = [creatorName, OPPONENT_NAME];
     const flow = buildFlow(game, playerNames);
     const creatorPlayer = game.getPlayerByName(creatorName);
+    const sides = {
+        player1: normaliseSide(scenario.player1),
+        player2: normaliseSide(scenario.player2)
+    };
 
     // Scripted actions need to be able to pick the order of forced abilities.
     const previousOrderSetting = creatorPlayer.optionSettings.orderForcedAbilities;
@@ -264,8 +273,8 @@ function buildScenarioGame(scenario, { router, details, cardData = cardsByCode }
             {
                 noFiller: true,
                 shuffle: false,
-                player1: toSetupOptions(scenario.player1),
-                player2: toSetupOptions(scenario.player2)
+                player1: toSetupOptions(sides.player1),
+                player2: toSetupOptions(sides.player2)
             },
             {
                 game,
@@ -287,9 +296,9 @@ function buildScenarioGame(scenario, { router, details, cardData = cardsByCode }
             }
         );
 
-        applyBoardDetails(flow.player1, scenario.player1);
-        applyBoardDetails(flow.player2, scenario.player2);
-        applyOwnership([flow.player1, flow.player2], scenario);
+        applyBoardDetails(flow.player1, sides.player1);
+        applyBoardDetails(flow.player2, sides.player2);
+        applyOwnership([flow.player1, flow.player2], sides);
         game.checkGameState(true);
 
         runActions(scenario.actions, flow.allPlayers);
