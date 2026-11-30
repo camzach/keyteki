@@ -115,7 +115,7 @@ Schema for it is served at `/scenario.schema.json` and generated from
 ```
 
 -   Cards are referenced by id or exact name. `player1` is the creator.
--   `deck` lists the whole draw pile, top card first. Nothing is added, so an omitted `deck` means an empty draw pile. Scenario games ask the deck builder not to pad decks with filler.
+-   `deck` lists the whole draw pile, top card first. Nothing is added, so an omitted `deck` means an empty draw pile. Scenario games disable filler and the opening shuffle, so the draw pile is shown and drawn in the authored order rather than alphabetised.
     `discard` and `purged` list the top of the pile first.
 -   `tokens` are absolute counts (they replace printed values such as armor).
 -   `goal` is an optional list (or single object) of conditions that must all hold

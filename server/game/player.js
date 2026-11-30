@@ -1515,19 +1515,23 @@ class Player extends GameObject {
 
         if (isActivePlayer) {
             let sortedDeck = this.deck.slice();
-            sortedDeck.sort((a, b) => {
-                if (a.printedHouse < b.printedHouse) {
-                    return -1;
-                } else if (a.printedHouse > b.printedHouse) {
-                    return 1;
-                } else if (a.id < b.id) {
-                    return -1;
-                } else if (a.id > b.id) {
-                    return 1;
-                }
+            // Puzzle decks are authored in a specific order, so show that order
+            // instead of alphabetising them for the active player.
+            if (!this.game.puzzle) {
+                sortedDeck.sort((a, b) => {
+                    if (a.printedHouse < b.printedHouse) {
+                        return -1;
+                    } else if (a.printedHouse > b.printedHouse) {
+                        return 1;
+                    } else if (a.id < b.id) {
+                        return -1;
+                    } else if (a.id > b.id) {
+                        return 1;
+                    }
 
-                return 0;
-            });
+                    return 0;
+                });
+            }
             state.cardPiles.deck = this.getSummaryForCardList(sortedDeck, activePlayer, true);
         }
 

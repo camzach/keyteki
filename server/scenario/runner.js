@@ -332,7 +332,7 @@ function buildContext(game) {
 
     context.setupTest = function (options = {}) {
         applySetupTest(
-            { ...options, noFiller: true },
+            { ...options, noFiller: true, shuffle: false },
             {
                 game,
                 player1: flow.player1,

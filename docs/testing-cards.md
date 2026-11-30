@@ -114,7 +114,9 @@ this.setupTest({
     },
     player2: {
         // Same options
-    }
+    },
+    noFiller: false, // Skip padding decks to the minimum size (scenarios set true)
+    shuffle: true // Shuffle decks before drawing starting hands (scenarios set false)
 });
 ```
 

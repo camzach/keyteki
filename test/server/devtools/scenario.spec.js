@@ -3,11 +3,13 @@ const path = require('node:path');
 const {
     inspectScenario,
     loadScenario,
+    runScenario,
     SCENARIO_BREAK
 } = require('../../../server/scenario/runner.js');
 const logger = require('../../../server/log.js');
 
 const FIXTURE = path.join(__dirname, 'fixtures', 'sample.scenario.js');
+const DECK_ORDER_FIXTURE = path.join(__dirname, 'fixtures', 'deck-order.scenario.js');
 
 describe('scenario/runner', function () {
     beforeEach(function () {
@@ -91,6 +93,20 @@ describe('scenario/runner', function () {
                 caught = e;
             }
             expect(caught).toBe(SCENARIO_BREAK);
+        });
+    });
+
+    describe('runScenario', function () {
+        it('keeps the draw pile in the order declared by setupTest', function () {
+            const game = runScenario(DECK_ORDER_FIXTURE, {
+                router: { gameWon() {}, handleError() {} }
+            });
+
+            expect(game.getPlayerByName('test0').deck.map((card) => card.id)).toEqual([
+                'phase-shift',
+                'remote-access',
+                'key-of-darkness'
+            ]);
         });
     });
 });

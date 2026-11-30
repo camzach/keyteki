@@ -215,6 +215,16 @@ describe('buildScenarioGame', function () {
         expect(game.getPlayerByName('tester').optionSettings.orderForcedAbilities).toBe(false);
     });
 
+    it('shows the draw pile in the order defined by the scenario', function () {
+        const game = build({
+            player1: { house: 'brobnar', deck: ['bumpsy', 'anger', 'champion-anaphiel'] }
+        });
+
+        expect(
+            game.getState('tester').players.tester.cardPiles.deck.map((card) => card.id)
+        ).toEqual(['bumpsy', 'anger', 'champion-anaphiel']);
+    });
+
     it('reports unknown cards', function () {
         expect(() => build({ player1: { hand: ['no-such-card'] } })).toThrow(
             'Unable to find any card matching no-such-card'
