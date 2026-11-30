@@ -12,7 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { encodeScenario, SCENARIO_VERSION, validateScenario } = require('./payload.js');
+const { compactScenario, encodeValidatedScenario, SCENARIO_VERSION } = require('./payload.js');
 
 const SETUP_FIELDS = [
     'house',
@@ -115,7 +115,7 @@ function scenarioFromGame(game, meta = {}) {
         player2: snapshotPlayer(second, { includeHouse: false, playerNumber: 2 })
     };
 
-    return validateScenarioOrThrow(scenario);
+    return compactScenario(scenario);
 }
 
 /**
@@ -138,16 +138,7 @@ function scenarioFromSetupOptions(options, meta = {}) {
         }
     }
 
-    return validateScenarioOrThrow(scenario);
-}
-
-function validateScenarioOrThrow(scenario) {
-    const result = validateScenario(scenario);
-    if (!result.valid) {
-        throw new Error(`Invalid scenario: ${result.errors.join('; ')}`);
-    }
-
-    return result.scenario;
+    return compactScenario(scenario);
 }
 
 /**
@@ -224,7 +215,7 @@ function scenarioFromSpec(specPath, meta = {}) {
  * @returns {string} the base64 scenario code
  */
 function exportSpec(specPath, meta = {}, encodeOptions = {}) {
-    return encodeScenario(scenarioFromSpec(specPath, meta), encodeOptions);
+    return encodeValidatedScenario(scenarioFromSpec(specPath, meta), encodeOptions);
 }
 
 function main(argv) {

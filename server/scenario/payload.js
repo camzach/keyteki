@@ -483,22 +483,36 @@ function compactScenario(scenario) {
 }
 
 /**
- * Encode a scenario object as base64 of its compact JSON.
+ * Encode an already validated and compacted scenario as base64. Used by the
+ * export path, where the payload was produced by a scenario helper rather than
+ * accepted from an untrusted client; `decodeScenario` is the validation
+ * boundary on the way back in.
+ *
+ * @param {object} scenario
+ * @param {{ urlSafe?: boolean }} [options]
+ * @returns {string}
+ */
+function encodeValidatedScenario(scenario, { urlSafe = true } = {}) {
+    const json = JSON.stringify(scenario);
+
+    return Buffer.from(json, 'utf8').toString(urlSafe ? 'base64url' : 'base64');
+}
+
+/**
+ * Validate, compact and encode a scenario object as base64.
  *
  * @param {object} scenario
  * @param {{ urlSafe?: boolean }} [options] `urlSafe` (default true) uses the
  * URL-safe alphabet without padding so the code can be dropped into a URL.
  * @returns {string}
  */
-function encodeScenario(scenario, { urlSafe = true } = {}) {
+function encodeScenario(scenario, options = {}) {
     const result = validateScenario(scenario);
     if (!result.valid) {
         throw new Error(`Invalid scenario: ${result.errors.join('; ')}`);
     }
 
-    const json = JSON.stringify(result.scenario);
-
-    return Buffer.from(json, 'utf8').toString(urlSafe ? 'base64url' : 'base64');
+    return encodeValidatedScenario(result.scenario, options);
 }
 
 /**
@@ -550,5 +564,6 @@ module.exports = {
     compactScenario,
     decodeScenario,
     encodeScenario,
+    encodeValidatedScenario,
     validateScenario
 };
