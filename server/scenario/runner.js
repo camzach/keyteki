@@ -367,7 +367,6 @@ function runScenario(scenarioPath, { router, gameId, hooksOnly = false } = {}) {
     const details = buildGameDetails(gameId || randomUUID());
 
     const game = createScenarioGame(details, { router, cardData: cardsByCode });
-    game.scenarioPath = scenarioPath;
 
     const context = buildContext(game);
     const prevExpect = global.expect;
