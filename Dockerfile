@@ -16,15 +16,29 @@ ENV PORT=3000
 # Throw-away build stage to reduce size of final image
 FROM base AS build
 
-# Install packages needed to build node modules
+# Install packages needed to build node modules. The Cairo/Pango dependencies let
+# fabric's optional `canvas` dependency compile, which fetch-images uses to build
+# the gigantic-creature composite images.
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential node-gyp pkg-config python-is-python3
+    apt-get install --no-install-recommends -y \
+        build-essential \
+        libcairo2-dev \
+        libgif-dev \
+        libjpeg-dev \
+        libpango1.0-dev \
+        librsvg2-dev \
+        node-gyp \
+        pkg-config \
+        python-is-python3
 
 # Install node modules
 COPY .npmrc package-lock.json package.json ./
 RUN npm ci --include=dev
 
-# Download the card images (cached until the card data changes)
+# Download the card images (cached until the card data or card implementations change)
+# fetch-images loads the card implementations to identify gigantic creatures, so
+# server must be present before this step.
+COPY server server
 COPY scripts scripts
 COPY master-vault-data master-vault-data
 RUN npm run images
