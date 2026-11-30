@@ -163,6 +163,52 @@ describe('buildScenarioGame', function () {
         });
     });
 
+    describe('with a card owned by the other player', function () {
+        beforeEach(function () {
+            this.game = build({
+                player1: {
+                    house: 'untamed',
+                    hand: ['nature-s-call'],
+                    inPlay: [{ card: 'troll', owner: 2 }]
+                },
+                player2: { inPlay: [{ card: 'dextre', owner: 1 }] }
+            });
+            this.player = this.game.getPlayerByName('tester');
+            this.opponent = this.game.getPlayerByName(OPPONENT_NAME);
+            this.wrapper = new PlayerInteractionWrapper(this.game, this.player);
+            this.troll = this.player.cardsInPlay.find((card) => card.id === 'troll');
+            this.dextre = this.opponent.cardsInPlay.find((card) => card.id === 'dextre');
+        });
+
+        it('keeps ownership separate from control and the battleline', function () {
+            expect(this.troll.owner).toBe(this.opponent);
+            expect(this.troll.controller).toBe(this.player);
+            expect(this.troll.defaultController).toBe(this.player);
+            expect(this.player.cardsInPlay).toContain(this.troll);
+            expect(this.opponent.cardsInPlay).not.toContain(this.troll);
+
+            expect(this.dextre.owner).toBe(this.player);
+            expect(this.dextre.controller).toBe(this.opponent);
+            expect(this.dextre.defaultController).toBe(this.opponent);
+            expect(this.opponent.cardsInPlay).toContain(this.dextre);
+            expect(this.player.cardsInPlay).not.toContain(this.dextre);
+
+            expect(this.wrapper).isReadyToTakeAction();
+        });
+
+        it("returns a card to its owner's hand with Nature's Call", function () {
+            this.wrapper.play(this.wrapper.findCardByName('nature-s-call', 'hand'));
+            this.wrapper.clickCard(this.dextre);
+            this.wrapper.clickPrompt('Done');
+
+            expect(this.dextre.location).toBe('hand');
+            expect(this.player.hand).toContain(this.dextre);
+            expect(this.opponent.hand).not.toContain(this.dextre);
+            expect(this.troll.location).toBe('play area');
+            expect(this.wrapper).isReadyToTakeAction();
+        });
+    });
+
     it('does not apply setup-only state to the creator afterwards', function () {
         const game = build({ player1: { house: 'brobnar', inPlay: ['troll'] } });
 

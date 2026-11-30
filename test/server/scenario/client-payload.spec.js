@@ -71,6 +71,18 @@ describe('client scenario payload module', function () {
         expect(summary.player2.inPlay).toEqual([{ card: 'gub', details: [] }]);
     });
 
+    it('summarises a card owned by the other player', function () {
+        const code = encodeScenario({
+            player1: { inPlay: [{ card: 'dextre', owner: 2 }] },
+            player2: {}
+        });
+        const summary = this.client.summarizeScenario(this.client.decodeScenarioCode(code));
+
+        expect(summary.player1.inPlay).toEqual([
+            { card: 'dextre', details: ['owned by player 2'] }
+        ]);
+    });
+
     describe('codeFromSearch', function () {
         beforeEach(function () {
             // '>>>' encodes to 'Pj4+', so the standard alphabet contains a '+'.

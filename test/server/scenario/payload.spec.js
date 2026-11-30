@@ -69,6 +69,24 @@ describe('scenario payload', function () {
 
             expect(compact.player1.inPlay).toEqual(['troll', 'gub']);
         });
+
+        it('round trips an owner on an in play entry', function () {
+            const owned = { player1: { inPlay: [{ card: 'dextre', owner: 2 }] } };
+
+            expect(decodeScenario(encodeScenario(owned))).toEqual({
+                version: 1,
+                player2: {},
+                ...owned
+            });
+        });
+
+        it('drops an owner matching the player who controls the card', function () {
+            const compact = validateScenario({
+                player2: { inPlay: [{ card: 'dextre', owner: 2 }] }
+            }).scenario;
+
+            expect(compact.player2.inPlay).toEqual(['dextre']);
+        });
     });
 
     describe('invalid payloads', function () {
@@ -116,6 +134,9 @@ describe('scenario payload', function () {
             expect(validateScenario({ player1: { keys: { green: true } } }).valid).toBe(false);
             expect(
                 validateScenario({ player1: { inPlay: [{ card: 'troll', damage: 'a' }] } }).valid
+            ).toBe(false);
+            expect(
+                validateScenario({ player1: { inPlay: [{ card: 'dextre', owner: 3 }] } }).valid
             ).toBe(false);
             expect(validateScenario({ title: 'x'.repeat(500) }).valid).toBe(false);
             expect(validateScenario([]).valid).toBe(false);

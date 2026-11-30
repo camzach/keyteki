@@ -21,7 +21,8 @@
  *         "kartanoo",
  *         { "card": "troll", "tokens": { "amber": 4, "ward": 1 }, "damage": 2,
  *           "exhausted": true, "upgrades": ["friendship"] },
- *         { "card": "cauldron", "under": ["refit"] }  // faceup cards under it, same owner
+ *         { "card": "cauldron", "under": ["refit"] }, // faceup cards under it, same owner
+ *         { "card": "dextre", "owner": 2 }            // controlled by player 1, owned by 2
  *       ],
  *       "hand": ["encounter-suit"],
  *       "deck": ["animating-force"],     // the whole draw pile, top first (no filler added)
@@ -73,7 +74,15 @@ const TOP_LEVEL_FIELDS = [
     'actions',
     ...PLAYER_KEYS
 ];
-const IN_PLAY_ENTRY_FIELDS = ['card', 'tokens', 'damage', 'exhausted', 'upgrades', 'under'];
+const IN_PLAY_ENTRY_FIELDS = [
+    'card',
+    'tokens',
+    'damage',
+    'exhausted',
+    'upgrades',
+    'under',
+    'owner'
+];
 
 // Only these PlayerInteractionWrapper methods may be scripted. This is an
 // allow-list so a payload can never reach arbitrary methods on the wrapper.
@@ -171,6 +180,10 @@ function validateCardEntry(entry, zone, path, errors) {
                 }
             });
         }
+    }
+
+    if (entry.owner !== undefined && entry.owner !== 1 && entry.owner !== 2) {
+        errors.push(`${path}.owner must be 1 or 2`);
     }
 }
 
@@ -367,8 +380,9 @@ function validateScenario(input) {
     return { valid: true, errors, scenario: compactScenario(input) };
 }
 
-function compactPlayer(player = {}) {
+function compactPlayer(player = {}, key = 'player1') {
     const compact = {};
+    const playerNumber = key === 'player2' ? 2 : 1;
 
     for (const field of ['house', 'token']) {
         if (player[field]) {
@@ -418,6 +432,9 @@ function compactPlayer(player = {}) {
             if (entry.under && entry.under.length > 0) {
                 compactEntry.under = [...entry.under];
             }
+            if (entry.owner && entry.owner !== playerNumber) {
+                compactEntry.owner = entry.owner;
+            }
 
             // Plain cards collapse back to their label to keep payloads small.
             return Object.keys(compactEntry).length === 1 ? compactEntry.card : compactEntry;
@@ -445,7 +462,7 @@ function compactScenario(scenario) {
     }
 
     for (const key of PLAYER_KEYS) {
-        compact[key] = compactPlayer(scenario[key]);
+        compact[key] = compactPlayer(scenario[key], key);
     }
 
     if (scenario.goal !== undefined) {

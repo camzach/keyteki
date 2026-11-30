@@ -155,10 +155,23 @@ describe('scenarioFromGame snapshots', function () {
         expect(() => exportFake(player)).toThrow('Cannot export token creature "Grumpus"');
     });
 
-    it('refuses cards controlled by a player who does not own them', function () {
-        const player = fakePlayer();
-        player.cardsInPlay.push(fakeCard(fakePlayer()));
+    it('exports a card controlled by player 1 but owned by player 2', function () {
+        const player1 = fakePlayer();
+        const player2 = fakePlayer();
+        player1.cardsInPlay.push(fakeCard(player2));
 
-        expect(() => exportFake(player)).toThrow('controlled by a player who does not own it');
+        const scenario = exportFake(player1, player2);
+
+        expect(scenario.player1.inPlay).toEqual([{ card: 'troll', owner: 2 }]);
+    });
+
+    it('exports a card controlled by player 2 but owned by player 1', function () {
+        const player1 = fakePlayer();
+        const player2 = fakePlayer();
+        player2.cardsInPlay.push(fakeCard(player1));
+
+        const scenario = exportFake(player1, player2);
+
+        expect(scenario.player2.inPlay).toEqual([{ card: 'troll', owner: 1 }]);
     });
 });

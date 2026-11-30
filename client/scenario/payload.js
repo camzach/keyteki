@@ -96,6 +96,9 @@ function summarizePlayer(player = {}) {
         const details = [];
 
         if (isObject(entry)) {
+            if (entry.owner) {
+                details.push(`owned by player ${entry.owner}`);
+            }
             for (const [type, count] of Object.entries(entry.tokens || {})) {
                 details.push(`${count} ${type}`);
             }

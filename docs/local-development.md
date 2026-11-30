@@ -129,8 +129,12 @@ Schema for it is served at `/scenario.schema.json` and generated from
 -   `actions` is an optional setup script restricted to an allow-list of
     `PlayerInteractionWrapper` methods (`clickPrompt`, `clickCard`, `moveCard`, ...).
 -   `under` lists faceup cards under an in-play card (e.g. Cauldron). They belong to the
-    same player as the card they are under. Facedown or opponent-owned cards under a
-    card, and token creatures in play, cannot be represented yet.
+    same player as the controller of the card they are under. Facedown or
+    opponent-owned cards under a card, and token creatures in play, cannot be
+    represented yet.
+-   `owner` is the player number (1 or 2) who owns an in-play card controlled by the
+    other player, e.g. `{ "card": "dextre", "owner": 1 }` in `player2.inPlay`.
+    Effects that return a card to its owner's hand or deck use this player.
 
 ## Exporting an existing puzzle
 

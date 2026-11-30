@@ -131,7 +131,11 @@ const scenarioSchema = {
                 damage: { type: 'integer', minimum: 0, maximum: 99 },
                 exhausted: { type: 'boolean' },
                 upgrades: cardLabels('Upgrades attached to this card.'),
-                under: cardLabels('Faceup cards under this card, owned by the same player.')
+                under: cardLabels('Faceup cards under this card, owned by the same player.'),
+                owner: {
+                    ...player,
+                    description: 'The owner of this card when it is controlled by the other player.'
+                }
             }
         },
         condition: {

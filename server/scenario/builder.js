@@ -160,6 +160,31 @@ function applyBoardDetails(wrapper, side = {}) {
     }
 }
 
+// A card can be controlled by one player but owned by the other (e.g. Collar of
+// Subordination). setupTest builds it from the controller's deck, so only the
+// owner changes here: controller/defaultController must stay with the listed
+// player or checkGameState would immediately move the card back.
+function applyOwnership(wrappers, scenario) {
+    wrappers.forEach((wrapper, index) => {
+        const cardsInPlay = wrapper.inPlay.slice();
+
+        normaliseInPlay(scenario[`player${index + 1}`] || {}).forEach((entry, cardIndex) => {
+            if (!entry.owner || entry.owner === index + 1) {
+                return;
+            }
+
+            const card = cardsInPlay[cardIndex];
+            const owner = wrappers[entry.owner - 1].player;
+
+            card.owner = owner;
+            if (card.composedPart) {
+                card.composedPart.owner = owner;
+            }
+            card.updateEffectContexts();
+        });
+    });
+}
+
 function resolveArg(arg, actor, other) {
     if (arg === null || typeof arg !== 'object') {
         return arg;
@@ -274,6 +299,7 @@ function buildScenarioGame(scenario, { router, details, cardData = cardsByCode }
 
         applyBoardDetails(flow.player1, scenario.player1);
         applyBoardDetails(flow.player2, scenario.player2);
+        applyOwnership([flow.player1, flow.player2], scenario);
         game.checkGameState(true);
 
         runActions(scenario.actions, flow.allPlayers);

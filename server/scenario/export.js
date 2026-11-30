@@ -34,13 +34,9 @@ function cardId(card) {
     return card.id;
 }
 
-function snapshotInPlayCard(card, player) {
+function snapshotInPlayCard(card, player, ownerNumber) {
     if (card.isToken()) {
         throw new Error(`Cannot export token creature "${card.name}" in play`);
-    }
-
-    if (card.owner !== player) {
-        throw new Error(`Cannot export "${card.name}": controlled by a player who does not own it`);
     }
 
     if (card.childCards.some((child) => child.facedown || child.owner !== player)) {
@@ -67,6 +63,9 @@ function snapshotInPlayCard(card, player) {
     if (card.childCards.length > 0) {
         entry.under = card.childCards.map(cardId);
     }
+    if (card.owner !== player) {
+        entry.owner = ownerNumber;
+    }
 
     return entry;
 }
@@ -85,13 +84,14 @@ function withoutTrailingFiller(cards) {
     return ids;
 }
 
-function snapshotPlayer(player, { includeHouse }) {
+function snapshotPlayer(player, { includeHouse, playerNumber }) {
+    const ownerNumber = playerNumber === 1 ? 2 : 1;
     const snapshot = {
         houses: [...player.houses],
         amber: player.amber,
         chains: player.chains,
         keys: { ...player.keys },
-        inPlay: player.cardsInPlay.map((card) => snapshotInPlayCard(card, player)),
+        inPlay: player.cardsInPlay.map((card) => snapshotInPlayCard(card, player, ownerNumber)),
         hand: withoutTrailingFiller(player.hand),
         deck: withoutTrailingFiller(player.deck),
         discard: player.discard.map(cardId),
@@ -126,8 +126,8 @@ function scenarioFromGame(game, meta = {}) {
     const scenario = {
         version: SCENARIO_VERSION,
         ...meta,
-        player1: snapshotPlayer(first, { includeHouse: true }),
-        player2: snapshotPlayer(second, { includeHouse: false })
+        player1: snapshotPlayer(first, { includeHouse: true, playerNumber: 1 }),
+        player2: snapshotPlayer(second, { includeHouse: false, playerNumber: 2 })
     };
 
     return validateScenarioOrThrow(scenario);
