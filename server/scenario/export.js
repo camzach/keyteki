@@ -170,11 +170,15 @@ function metaFromSpecSource(specPath) {
 
     const title = readCommentField(lines, 'Puzzle');
     const objective = readCommentField(lines, 'Objective');
+    const author = readCommentField(lines, 'Author');
     const goal = readCommentField(lines, 'Goal');
 
     meta.title = title || path.basename(specPath).replace(/\.spec\.js$/, '');
     if (objective) {
         meta.description = objective;
+    }
+    if (author) {
+        meta.author = author;
     }
     if (goal) {
         try {
