@@ -47,14 +47,14 @@ The board works without images, but cards show as blanks.
 
 ## Puzzle scenarios
 
-Open the site, paste a base64 (or URL-safe base64) scenario code, review the
-preview, and click **Launch Scenario**. The server decodes and validates the
-code, builds the board, and the player joins the game immediately as the
-active player.
+Open the site, paste a base64 (or URL-safe base64) scenario code, and click
+**Launch Scenario**. The server decodes and validates the code, builds the
+board, and the player joins the game immediately as the active player. An
+invalid code is reported in the form after launch fails.
 
 A scenario code can also be passed in a link, e.g. `http://localhost:4000/?code=<code>`.
-The puzzle starts immediately, without showing the code. If the code is invalid, the page
-falls back to the form with the error. URL-safe codes (the default export) need no
+The puzzle starts immediately. If the code is invalid, the page falls back to the
+form with the error. URL-safe codes (the default export) need no
 escaping; for standard base64, percent-encode the code (`+` as `%2B`).
 
 The opponent is an inert placeholder (`Puzzle Opponent`), so puzzles must be

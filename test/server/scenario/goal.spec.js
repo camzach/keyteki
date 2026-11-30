@@ -163,24 +163,6 @@ describe('scenario goal in a game', function () {
     });
 });
 
-describe('scenario goal in the client preview', function () {
-    it('summarizes the goal, with an empty list for the default goal', async function () {
-        const client = await import('../../../client/scenario/payload.js');
-        const summarize = (goal) =>
-            client.summarizeScenario(
-                client.decodeScenarioCode(encodeScenario({ ...baseScenario, goal }))
-            );
-
-        expect(summarize(undefined).goal).toEqual([]);
-        expect(
-            summarize([
-                { type: 'amber', min: 6 },
-                { type: 'card', card: 'gub', location: 'discard', player: 2 }
-            ]).goal
-        ).toEqual(['You have at least 6 amber', "gub is in the opponent's discard"]);
-    });
-});
-
 describe('scenario goal announcement', function () {
     it('is skipped when the scenario has an objective description', function () {
         const goal = [{ type: 'amber', min: 8 }];
