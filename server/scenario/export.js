@@ -71,11 +71,20 @@ function snapshotInPlayCard(card, player, ownerNumber) {
 
 function snapshotPlayer(player, { includeHouse, playerNumber }) {
     const ownerNumber = playerNumber === 1 ? 2 : 1;
+    // Only forged keys belong in a payload; the game's all-false key map is an
+    // implementation detail that compactScenario would strip again.
+    const keys = {};
+    for (const [color, forged] of Object.entries(player.keys || {})) {
+        if (forged) {
+            keys[color] = true;
+        }
+    }
+
     const snapshot = {
         houses: [...player.houses],
         amber: player.amber,
         chains: player.chains,
-        keys: { ...player.keys },
+        keys,
         inPlay: player.cardsInPlay.map((card) => snapshotInPlayCard(card, player, ownerNumber)),
         hand: player.hand.map(cardId),
         deck: player.deck.map(cardId),
