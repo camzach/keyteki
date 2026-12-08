@@ -1,5 +1,5 @@
-import * as jsondiffpatch from 'jsondiffpatch';
 import { createSlice } from '@reduxjs/toolkit';
+import * as jsondiffpatch from 'jsondiffpatch';
 
 const lobbySlice = createSlice({
     name: 'lobby',
@@ -21,6 +21,9 @@ const lobbySlice = createSlice({
         gameStateReceived: (state, action) => {
             state.currentGame = jsondiffpatch.clone(action.payload);
         },
+        setRootState: (state, action) => {
+            state.rootState = action.payload;
+        },
         gameError: (state, action) => {
             state.gameError = action.payload;
         },
@@ -39,9 +42,6 @@ const lobbySlice = createSlice({
         },
         responseTimeReceived: (state, action) => {
             state.responseTime = action.payload;
-        },
-        setRootState: (state, action) => {
-            state.rootState = action.payload;
         }
     }
 });

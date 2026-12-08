@@ -3,10 +3,13 @@ class PlayerPromptState {
         this.player = player;
         this.selectCard = false;
         this.selectOrder = false;
+        this.selectToggle = undefined;
         this.menuTitle = '';
         this.promptTitle = '';
         this.buttons = [];
         this.controls = [];
+        this.promptId = undefined;
+        this.actionWindow = false;
 
         this.selectableCards = [];
         this.cardDamage = {};
@@ -41,6 +44,7 @@ class PlayerPromptState {
     setPrompt(prompt) {
         this.selectCard = prompt.selectCard || false;
         this.selectOrder = prompt.selectOrder || false;
+        this.selectToggle = prompt.selectToggle;
         this.cardDamage = prompt.cardDamage || {};
         this.menuTitle = prompt.menuTitle || '';
         this.promptTitle = prompt.promptTitle;
@@ -56,15 +60,20 @@ class PlayerPromptState {
             return button;
         });
         this.controls = prompt.controls || [];
+        this.promptId = prompt.promptId;
+        this.actionWindow = !!prompt.actionWindow;
     }
 
     cancelPrompt() {
         this.selectCard = false;
+        this.selectToggle = undefined;
         this.cardDamage = {};
         this.menuTitle = '';
         this.buttons = [];
         this.controls = [];
         this.promptedPiles = [];
+        this.promptId = undefined;
+        this.actionWindow = false;
     }
 
     getCardSelectionState(card) {
@@ -87,11 +96,13 @@ class PlayerPromptState {
         return {
             selectCard: this.selectCard,
             selectOrder: this.selectOrder,
+            selectToggle: this.selectToggle,
             menuTitle: this.menuTitle,
             promptTitle: this.promptTitle,
             buttons: this.buttons,
             controls: this.controls,
-            promptedPiles: this.promptedPiles
+            promptedPiles: this.promptedPiles,
+            promptId: this.promptId
         };
     }
 }

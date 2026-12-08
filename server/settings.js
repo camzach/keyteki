@@ -32,5 +32,6 @@ function getUserWithDefaultsSet(user) {
 }
 
 module.exports = {
+    DefaultSettings: defaultSettings,
     getUserWithDefaultsSet: getUserWithDefaultsSet
 };

@@ -14,6 +14,7 @@ const SetupPhase = require('./gamesteps/setup/setupphase');
 const KeyPhase = require('./gamesteps/key/KeyPhase');
 const HousePhase = require('./gamesteps/house/HousePhase');
 const MainPhase = require('./gamesteps/main/MainPhase');
+const ActionWindow = require('./gamesteps/main/actionwindow');
 const ReadyPhase = require('./gamesteps/ReadyPhase');
 const DrawPhase = require('./gamesteps/draw/drawphase');
 const SimpleStep = require('./gamesteps/simplestep');
@@ -47,6 +48,7 @@ class Game extends EventEmitter {
         super();
 
         this.adaptive = { chains: 0, selection: [], biddingWinner: '' };
+        this.allowBots = details.allowBots;
         this.allowSpectators = details.allowSpectators;
         this.cancelPromptUsed = false;
         this.challonge = details.challonge;
@@ -108,6 +110,9 @@ class Game extends EventEmitter {
         this.cardData = options.cardData || [];
 
         this.cardVisibility = new CardVisibility(this);
+        this.pendingAttachments = new Map();
+        this.fightCount = 0;
+        this.recentFights = [];
         this.stats = new GameStats(this);
 
         for (const player of Object.values(details.players)) {
@@ -410,10 +415,10 @@ class Game extends EventEmitter {
      * @param {String} sourcePlayer - name of the clicking player
      * @param {String} cardId - uuid of the card clicked
      */
-    cardClicked(sourcePlayer, cardId) {
+    cardClicked(sourcePlayer, cardId, promptId) {
         let player = this.getPlayerByName(sourcePlayer);
 
-        if (!player) {
+        if (!player || player.isStalePrompt(promptId)) {
             return;
         }
 
@@ -423,32 +428,37 @@ class Game extends EventEmitter {
             return;
         }
 
-        const currentPrompt = player.currentPrompt();
-        const menuTitleText =
-            typeof currentPrompt?.menuTitle === 'string'
-                ? currentPrompt.menuTitle
-                : currentPrompt?.menuTitle?.text;
-        const canReselectHandCard =
-            card.location === 'hand' &&
-            currentPrompt &&
-            typeof menuTitleText === 'string' &&
-            menuTitleText.startsWith('Play ') &&
-            Array.isArray(currentPrompt.buttons) &&
-            currentPrompt.buttons.some((button) => button.text === 'Cancel') &&
-            currentPrompt.promptTitle &&
-            currentPrompt.promptTitle !== card.name;
-
-        if (canReselectHandCard) {
-            // If a "Play/Discard/Cancel" style hand prompt is open, allow direct
-            // reselection by dismissing it and handling the newly clicked card.
-            this.pipeline.cancelStep();
-            this.pipeline.continue();
-            this.pipeline.handleCardClicked(player, card);
-            return;
+        if (this.canReselectHandCard(player, card)) {
+            this.dismissHandCardPrompt();
         }
 
-        // Check to see if the current step in the pipeline is waiting for input
         this.pipeline.handleCardClicked(player, card);
+    }
+
+    handCardPromptTitle(prompt) {
+        const menuTitleText =
+            typeof prompt?.menuTitle === 'string' ? prompt.menuTitle : prompt?.menuTitle?.text;
+        const isHandCardPrompt =
+            typeof menuTitleText === 'string' &&
+            menuTitleText.startsWith('Play ') &&
+            Array.isArray(prompt.buttons) &&
+            prompt.buttons.some((button) => button.text === 'Cancel') &&
+            !!prompt.promptTitle;
+
+        return isHandCardPrompt ? prompt.promptTitle : null;
+    }
+
+    canReselectHandCard(
+        player,
+        card,
+        promptTitle = this.handCardPromptTitle(player.currentPrompt())
+    ) {
+        return card.location === 'hand' && !!promptTitle && promptTitle !== card.name;
+    }
+
+    dismissHandCardPrompt() {
+        this.pipeline.cancelStep();
+        this.pipeline.continue();
     }
 
     facedownCardClicked(playerName, location, controllerName, isProvince = false) {
@@ -521,15 +531,45 @@ class Game extends EventEmitter {
      * @param {String} cardId - uuid of card
      * @param {String} source - area where the card was dragged from
      * @param {String} target - area where the card was dropped
+     * @param {String} [at] - when target is 'under', the uuid of the card in play it was put under; when target is
+     * 'play area', the flank ('left' or 'right') it was dropped on, or 'deploy' for between creatures; when target is
+     * 'fight', the uuid of the creature to fight
+     * @param {String} [promptId] - the prompt open when it was dropped; a closed one is ignored
      */
-    drop(playerName, cardId, source, target) {
+    drop(playerName, cardId, source, target, at, promptId) {
         let player = this.getPlayerByName(playerName);
 
-        if (!player) {
+        if (!player || player.isStalePrompt(promptId)) {
             return;
         }
 
-        player.drop(cardId, source, target);
+        // Only a drop that plays or discards the card dismisses the prompt, or a drop that does nothing would lose it
+        const card = player.getSourceList(source)?.find((card) => card.uuid === cardId);
+        if (
+            card &&
+            !this.manualMode &&
+            this.canReselectHandCard(player, card) &&
+            ActionWindow.handDropActs(player, card, target)
+        ) {
+            this.dismissHandCardPrompt();
+        }
+
+        if (target === 'under') {
+            player.dropUnder(cardId, source, this.findAnyCardInPlayByUuid(at));
+            return;
+        }
+
+        if (target === 'fight') {
+            player.drop(cardId, source, target, this.findAnyCardInPlayByUuid(at));
+            return;
+        }
+
+        player.drop(
+            cardId,
+            source,
+            target,
+            ['left', 'right', 'deploy'].includes(at) ? at : undefined
+        );
     }
 
     /**
@@ -974,6 +1014,10 @@ class Game extends EventEmitter {
         this.playStarted = true;
         this.startedAt = new Date();
         this.round = 1;
+
+        for (const player of this.getPlayers().filter((player) => player.role === 'bot')) {
+            this.addAlert('info', '{0} is an AI bot, not a person', player);
+        }
 
         this.continue();
     }
@@ -1727,6 +1771,19 @@ class Game extends EventEmitter {
         };
     }
 
+    /**
+     * Kept so the board can show who fought whom
+     * @param {import('./Card')} attacker
+     * @param {import('./Card')} defender
+     */
+    recordFight(attacker, defender) {
+        this.fightCount++;
+        this.recentFights = [
+            ...this.recentFights,
+            { id: this.fightCount, attacker: attacker.uuid, defender: defender.uuid }
+        ].slice(-3);
+    }
+
     /*
      * This information is sent to the client
      */
@@ -1745,6 +1802,9 @@ class Game extends EventEmitter {
                 adaptive: this.adaptive,
                 cancelPromptUsed: this.cancelPromptUsed,
                 challonge: this.challonge,
+                currentPhase: this.currentPhase,
+                finishedAt: this.finishedAt,
+                fights: this.recentFights,
                 forcePassAvailable: this.forcePassAvailable,
                 gameFormat: this.gameFormat,
                 gamePrivate: this.gamePrivate,
@@ -1768,8 +1828,10 @@ class Game extends EventEmitter {
                     };
                 }),
                 started: this.started,
+                startedAt: this.startedAt,
                 swap: this.swap,
                 useGameTimeLimit: this.useGameTimeLimit,
+                winReason: this.winReason,
                 winner: this.winner ? this.winner.name : undefined
             };
         }
@@ -1810,12 +1872,15 @@ class Game extends EventEmitter {
 
         return {
             adaptive: this.adaptive,
+            allowBots: this.allowBots,
             allowSpectators: this.allowSpectators,
             challonge: this.challonge,
             createdAt: this.createdAt,
             gameFormat: this.gameFormat,
             gamePrivate: this.gamePrivate,
+            gameTimeLimit: this.gameTimeLimit,
             gameType: this.gameType,
+            hideDeckLists: this.hideDeckLists,
             id: this.id,
             manualMode: this.manualMode,
             messages: this.gameChat.messages,
@@ -1834,6 +1899,7 @@ class Game extends EventEmitter {
             started: this.started,
             startedAt: this.startedAt,
             swap: this.swap,
+            useGameTimeLimit: this.useGameTimeLimit,
             winner: this.winner ? this.winner.name : undefined
         };
     }

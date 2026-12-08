@@ -1,2 +1,11 @@
+.prettierignore
+client/dev/boardFixtures.json
 dist
 coverage
+keyteki-json-data
+public/vendor-*.js
+public/vendor-manifest.json
+config/local.json5
+.claude
+.vscode
+.prettierrc.json

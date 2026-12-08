@@ -10,6 +10,7 @@ coverage
 !client/locales/*.json
 !master-vault-data/**/*.json
 !server/game/chatCommands.json
+!client/dev/boardFixtures.json
 server/events.txt
 .DS_Store
 config/local*
@@ -28,3 +29,4 @@ bin/
 obj/
 .env.development
 tmp/
+testoutput/

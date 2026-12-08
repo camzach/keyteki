@@ -5,6 +5,24 @@ const UseAction = require('../../GameActions/UseAction');
 const ActivateProphecyAction = require('../../GameActions/ActivateProphecyAction');
 
 class ActionWindow extends UiPrompt {
+    static handPlayActions(player, card) {
+        return card.getLegalActions(player).filter((action) => action.title.includes('Play'));
+    }
+
+    static handDiscardContext(player, card) {
+        const discardAction = new DiscardAction(card);
+        const context = discardAction.createContext(player);
+        return discardAction.meetsRequirements(context, []) ? null : context;
+    }
+
+    static handDropActs(player, card, to) {
+        if (to === 'play area') {
+            return ActionWindow.handPlayActions(player, card).length > 0;
+        }
+
+        return to === 'discard' && !!ActionWindow.handDiscardContext(player, card);
+    }
+
     onCardClicked(player, card) {
         if (player === this.game.activePlayer && card.controller === player) {
             if (card.location === 'play area') {
@@ -24,14 +42,26 @@ class ActionWindow extends UiPrompt {
         return false;
     }
 
-    onCardDragged(player, card, from, to) {
+    onCardDragged(player, card, from, to, flank) {
+        if (
+            player === this.game.activePlayer &&
+            card.controller === player &&
+            from === 'play area' &&
+            card.type === 'creature' &&
+            ['reap', 'fight', 'action'].includes(to)
+        ) {
+            this.useDraggedCreature(player, card, to, flank);
+            this.game.queueSimpleStep(() => this.checkForPhaseEnding());
+            return true;
+        }
+
         if (player === this.game.activePlayer && card.controller === player && from === 'hand') {
             if (to === 'play area') {
-                const playActions = card
-                    .getLegalActions(player)
-                    .filter((action) => action.title.includes('Play'));
+                const playActions = ActionWindow.handPlayActions(player, card);
+                const playContext = (action) =>
+                    Object.assign(action.createContext(player), { droppedOnFlank: flank });
                 if (playActions.length === 1) {
-                    this.game.resolveAbility(playActions[0].createContext(player));
+                    this.game.resolveAbility(playContext(playActions[0]));
                 } else if (playActions.length > 1) {
                     this.game.promptWithHandlerMenu(player, {
                         activePromptTitle: 'How would you like to play this card?',
@@ -39,15 +69,14 @@ class ActionWindow extends UiPrompt {
                         choices: playActions.map((action) => action.title).concat('Cancel'),
                         handlers: playActions
                             .map((action) => () => {
-                                this.game.resolveAbility(action.createContext(player));
+                                this.game.resolveAbility(playContext(action));
                             })
                             .concat(() => true)
                     });
                 }
             } else if (to === 'discard') {
-                let discardAction = new DiscardAction(card);
-                let context = discardAction.createContext(player);
-                if (!discardAction.meetsRequirements(context, [])) {
+                const context = ActionWindow.handDiscardContext(player, card);
+                if (context) {
                     this.game.resolveAbility(context);
                 }
             } else {
@@ -59,6 +88,45 @@ class ActionWindow extends UiPrompt {
         }
 
         return false;
+    }
+
+    useDraggedCreature(player, card, use, target) {
+        const legalActions = card.getLegalActions(player);
+        const resolve = (action) => this.game.resolveAbility(action.createContext(player));
+
+        if (use === 'reap') {
+            const action =
+                legalActions.find((action) => action.reap) ||
+                legalActions.find((action) => action.unstun);
+            if (action) {
+                resolve(action);
+            }
+        } else if (use === 'fight') {
+            if (!target || !legalActions.some((action) => action.fight)) {
+                return;
+            }
+
+            const fight = card.getFightAction((creature) => creature === target);
+            const context = fight.createContext(player);
+            if (!fight.meetsRequirements(context, [])) {
+                context.targetChosen = true;
+                this.game.resolveAbility(context);
+            }
+        } else {
+            const abilities = legalActions.filter(
+                (action) => !action.reap && !action.fight && !action.unstun
+            );
+            if (abilities.length === 1) {
+                resolve(abilities[0]);
+            } else if (abilities.length > 1) {
+                this.game.promptWithHandlerMenu(player, {
+                    activePromptTitle: 'Choose an ability:',
+                    source: card,
+                    choices: abilities.map((action) => action.title).concat('Cancel'),
+                    handlers: abilities.map((action) => () => resolve(action)).concat(() => true)
+                });
+            }
+        }
     }
 
     onTideClicked(player) {
@@ -138,7 +206,8 @@ class ActionWindow extends UiPrompt {
         return {
             menuTitle: 'Choose a card to play, discard or use',
             buttons: buttons,
-            promptTitle: 'Play phase'
+            promptTitle: 'Play phase',
+            actionWindow: true
         };
     }
 

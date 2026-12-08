@@ -17,3 +17,5 @@ export const api = createApi({
 });
 
 export const { useGetCardsQuery, useGetFactionsQuery } = api;
+
+export default api;
