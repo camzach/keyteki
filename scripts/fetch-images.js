@@ -7,7 +7,7 @@
 //   npm run images -- --force      download again even if the file exists
 const fs = require('fs');
 const path = require('path');
-const { fabric } = require('fabric');
+const { FabricImage, StaticCanvas } = require('fabric/node');
 
 const PACKS = path.join(__dirname, '../master-vault-data/packs');
 const OUTPUT = path.join(__dirname, '../public/img/cards');
@@ -61,9 +61,7 @@ function giganticIds() {
 }
 
 function loadImage(file) {
-    return new Promise((resolve) => {
-        fabric.Image.fromURL(`file://${file}`, (image) => resolve(image));
-    });
+    return FabricImage.fromURL(`file://${file}`, {}, { originX: 'left', originY: 'top' });
 }
 
 // Stacks the halves on a card-sized canvas, each rotated a quarter turn
@@ -81,11 +79,13 @@ async function buildGigantic(id) {
         throw new Error('missing a half image');
     }
 
-    const canvas = new fabric.StaticCanvas(null, { width: 300, height: 420 });
+    const canvas = new StaticCanvas(null, { width: 300, height: 420 });
     const top = await loadImage(topFile);
     const bottom = await loadImage(bottomFile);
-    top.rotate(-90).scaleToWidth(300).set({ top: 210, left: 0 });
-    bottom.rotate(-90).scaleToWidth(300).set({ top: 420, left: 0 });
+    top.scale(300 / top.height);
+    bottom.scale(300 / bottom.height);
+    top.set({ angle: -90, top: 210, left: 0 });
+    bottom.set({ angle: -90, top: 420, left: 0 });
     canvas.add(top, bottom);
     canvas.renderAll();
 
