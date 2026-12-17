@@ -13,7 +13,7 @@ const Header = () => {
     return (
         <nav className='fixed inset-x-0 top-0 z-40 flex h-12 items-center gap-2 border-b border-border/70 bg-overlay/95 px-4'>
             <span className='mr-auto font-semibold'>
-                Keyteki Puzzles{inGame && currentGame.name ? ` - ${currentGame.name}` : ''}
+                Brainforge Puzzles{inGame && currentGame.name ? ` - ${currentGame.name}` : ''}
             </span>
             {!connected && <span className='text-sm text-muted'>Connecting...</span>}
             {inGame && (
