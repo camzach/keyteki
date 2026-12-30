@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
@@ -13,6 +14,7 @@ import Scenario from './Scenario';
 
 const PuzzleApp = () => {
     const dispatch = useDispatch();
+    const { i18n } = useTranslation();
     const location = useLocation();
     const bgRef = useRef(null);
 
@@ -21,6 +23,13 @@ const PuzzleApp = () => {
 
     useGetCardsQuery();
     useGetFactionsQuery();
+
+    // A detected tag such as "en-US" would be used as a card image directory
+    useEffect(() => {
+        if (i18n.resolvedLanguage && i18n.language !== i18n.resolvedLanguage) {
+            i18n.changeLanguage(i18n.resolvedLanguage);
+        }
+    }, [i18n, i18n.language, i18n.resolvedLanguage]);
 
     useEffect(() => {
         dispatch(puzzleConnectRequested());
