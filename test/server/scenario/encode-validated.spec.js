@@ -3,7 +3,7 @@ const {
     encodeScenario,
     encodeValidatedScenario,
     validateScenario
-} = require('../../../server/scenario/payload.js');
+} = require('../../../server/scenario/payload.mjs');
 
 describe('encodeValidatedScenario', function () {
     it('produces the same code as encodeScenario for a compacted payload', function () {

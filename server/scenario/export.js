@@ -12,7 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { compactScenario, encodeValidatedScenario, SCENARIO_VERSION } = require('./payload.js');
+const { compactScenario, encodeValidatedScenario, SCENARIO_VERSION } = require('./payload.mjs');
 
 const SETUP_FIELDS = [
     'house',

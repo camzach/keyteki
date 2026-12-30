@@ -1,7 +1,7 @@
 const Settings = require('../../../server/settings.js');
 const logger = require('../../../server/log.js');
 const PlayerInteractionWrapper = require('../../helpers/playerinteractionwrapper.js');
-const { decodeScenario, encodeScenario } = require('../../../server/scenario/payload.js');
+const { decodeScenario, encodeScenario } = require('../../../server/scenario/payload.mjs');
 const { OPPONENT_NAME, buildScenarioGame } = require('../../../server/scenario/builder.js');
 
 function makeDetails(username = 'tester') {

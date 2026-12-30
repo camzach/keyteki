@@ -1,4 +1,4 @@
-const { validateScenario } = require('../../../server/scenario/payload.js');
+const { validateScenario } = require('../../../server/scenario/payload.mjs');
 
 const base = { player1: { house: 'brobnar' } };
 

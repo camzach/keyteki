@@ -4,7 +4,7 @@ const {
     decodeScenario,
     encodeScenario,
     validateScenario
-} = require('../../../server/scenario/payload.js');
+} = require('../../../server/scenario/payload.mjs');
 
 const baseScenario = {
     title: 'Goal test',

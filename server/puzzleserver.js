@@ -5,7 +5,7 @@ const jsondiffpatch = require('jsondiffpatch');
 const logger = require('./log');
 const Socket = require('./scenario/socket');
 const { userFromToken } = require('./session');
-const { decodeScenario } = require('./scenario/payload.js');
+const { decodeScenario } = require('./scenario/payload.mjs');
 const { detectBinary } = require('./util');
 const GameCommands = require('./game/GameCommands');
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 import { Button } from '@heroui/react';
 
 import { gameCloseRequested, gameSendMessage } from '../redux/socketActions';
@@ -21,6 +22,12 @@ const Header = () => {
                 Brainforge Puzzles{inGame && currentGame.name ? ` - ${currentGame.name}` : ''}
             </span>
             {!connected && <span className='text-sm text-muted'>Connecting...</span>}
+            {!inGame && (
+                <>
+                    <Link to='/'>Play</Link>
+                    <Link to='/edit'>Editor</Link>
+                </>
+            )}
             {inGame && (
                 <>
                     <Button

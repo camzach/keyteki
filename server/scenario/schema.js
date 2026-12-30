@@ -1,11 +1,11 @@
 /*
  * JSON Schema (draft 2020-12) for scenario payloads, served at
- * /scenario.schema.json. The validator in ./payload.js is the source of truth;
+ * /scenario.schema.json. The validator in ./payload.mjs is the source of truth;
  * this describes the same shape for authors and editors.
  */
 
-const { LOCATIONS } = require('./goal.js');
-const { ALLOWED_ACTIONS, SCENARIO_VERSION } = require('./payload.js');
+const { LOCATIONS } = require('./goal.mjs');
+const { ALLOWED_ACTIONS, SCENARIO_VERSION } = require('./payload.mjs');
 
 const cardLabel = { type: 'string', minLength: 1, maxLength: 100 };
 const house = { type: 'string', pattern: '^[a-z]+$' };

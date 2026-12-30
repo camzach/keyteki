@@ -1,7 +1,7 @@
 // @ts-nocheck
 
 /*
- * Builds a live Game from a validated scenario payload (see ./payload.js).
+ * Builds a live Game from a validated scenario payload (see ./payload.mjs).
  *
  * The creator becomes player 1 (the active player); the opponent is an inert
  * placeholder with no socket, so scenarios should be solvable within one turn.
@@ -11,7 +11,7 @@ const GiganticCard = require('../game/GiganticCard.js');
 const cardClasses = require('../game/cards');
 const logger = require('../log.js');
 const { createScenarioGame, makeScenarioUser } = require('./game-setup.js');
-const { describeCondition } = require('./goal.js');
+const { describeCondition } = require('./goal.mjs');
 const { applySetupTest } = require('../../test/helpers/setupTest.js');
 const { buildFlow, cardsByCode, deckBuilder } = require('./runner.js');
 

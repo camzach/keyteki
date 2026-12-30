@@ -1,5 +1,5 @@
 const logger = require('../../../server/log.js');
-const { encodeScenario } = require('../../../server/scenario/payload.js');
+const { encodeScenario } = require('../../../server/scenario/payload.mjs');
 const { makePuzzleServer, makeSocket, startScenario } = require('../../helpers/puzzleserver.js');
 
 const scenario = {

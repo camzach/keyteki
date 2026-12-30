@@ -6,6 +6,7 @@ import { gamesActions } from '../redux/slices/gamesSlice';
 import { lobbyActions } from '../redux/slices/lobbySlice';
 import { gameCloseRequested, gameSendMessage } from '../redux/socketActions';
 import { puzzleConnectRequested, puzzleLaunchRequested, puzzleSessionReceived } from './actions';
+import { rememberLaunchedCode } from './launchedCode';
 import { getSessionToken } from './session';
 
 let socket;
@@ -76,6 +77,7 @@ export const puzzleSocketMiddleware = (store) => (next) => (action) => {
 
     if (puzzleLaunchRequested.match(action) && socket) {
         socket.emit('createscenariogame', action.payload.code);
+        rememberLaunchedCode(action.payload.code);
     }
 
     if (gameSendMessage.match(action) && socket?.connected) {

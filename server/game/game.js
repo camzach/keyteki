@@ -37,7 +37,7 @@ const TimeLimit = require('./TimeLimit');
 const PlainTextGameChatFormatter = require('./PlainTextGameChatFormatter');
 const CardVisibility = require('./CardVisibility');
 const DiscardOrder = require('./discardOrder');
-const { isGoalMet } = require('../scenario/goal');
+const { isGoalMet } = require('../scenario/goal.mjs');
 const GameStats = require('./GameStats');
 
 const abandonedAfter = 5 * 60 * 1000;

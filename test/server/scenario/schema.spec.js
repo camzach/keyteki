@@ -1,6 +1,6 @@
 const logger = require('../../../server/log.js');
 const { init } = require('../../../server/puzzleapp.js');
-const { ALLOWED_ACTIONS } = require('../../../server/scenario/payload.js');
+const { ALLOWED_ACTIONS } = require('../../../server/scenario/payload.mjs');
 
 describe('scenario JSON schema', function () {
     const ctx = {};

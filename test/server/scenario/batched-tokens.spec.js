@@ -1,5 +1,5 @@
 const Settings = require('../../../server/settings.js');
-const { validateScenario } = require('../../../server/scenario/payload.js');
+const { validateScenario } = require('../../../server/scenario/payload.mjs');
 const { buildScenarioGame } = require('../../../server/scenario/builder.js');
 
 function makeDetails() {

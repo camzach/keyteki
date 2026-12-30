@@ -3,7 +3,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const logger = require('../../../server/log.js');
-const { decodeScenario } = require('../../../server/scenario/payload.js');
+const { decodeScenario } = require('../../../server/scenario/payload.mjs');
 const { exportSpec, main, scenarioFromGame } = require('../../../server/scenario/export.js');
 
 const EXAMPLE_SPEC_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'example-spec-'));

@@ -9,6 +9,7 @@ import { useGetCardsQuery, useGetFactionsQuery } from '../redux/api';
 import { lobbyActions } from '../redux/slices/lobbySlice';
 import { boardBackgroundUrl } from '../backgrounds';
 import { puzzleConnectRequested } from './actions';
+import Editor from './Editor';
 import Header from './Header';
 import Scenario from './Scenario';
 
@@ -78,6 +79,7 @@ const PuzzleApp = () => {
                     >
                         <Routes>
                             <Route path='/' element={<Scenario />} />
+                            <Route path='/edit' element={<Editor />} />
                             <Route
                                 path='/play'
                                 element={

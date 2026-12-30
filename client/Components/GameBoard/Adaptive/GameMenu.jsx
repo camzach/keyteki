@@ -3,6 +3,7 @@ import {
     faChevronRight,
     faDownLeftAndUpRightToCenter,
     faFlag,
+    faPenToSquare,
     faTrophy,
     faRightFromBracket,
     faRotateRight,
@@ -17,6 +18,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 
 import {
     boardNavbarStore,
@@ -70,6 +72,7 @@ const byGroup = (list) =>
 const GameMenu = ({ items: given, after }) => {
     const { t } = useTranslation();
     const dispatch = useDispatch();
+    const navigate = useNavigate();
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const username = useSelector((state) => state.account.user?.username);
     const [reportTarget, setReportTarget] = useState();
@@ -150,6 +153,13 @@ const GameMenu = ({ items: given, after }) => {
             label: t('Restart Puzzle'),
             named: true,
             run: () => dispatch(gameSendMessage('chat', '/restart'))
+        },
+        currentGame?.puzzle && {
+            key: 'edit',
+            group: 'tools',
+            icon: faPenToSquare,
+            label: t('Edit this puzzle'),
+            run: () => navigate({ pathname: '/edit', search: '?from=game' })
         },
         !spectating &&
             !currentGame?.puzzle &&

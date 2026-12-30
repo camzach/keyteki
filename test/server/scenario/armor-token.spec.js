@@ -1,4 +1,4 @@
-const { validateScenario } = require('../../../server/scenario/payload.js');
+const { validateScenario } = require('../../../server/scenario/payload.mjs');
 
 describe('armor tokens in scenarios', function () {
     it('rejects an explicit armor token with an explanation', function () {

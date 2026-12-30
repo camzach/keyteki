@@ -5,6 +5,9 @@
  * the same vocabulary as the `setupTest` helper used by the integration tests.
  * It is shipped around as compact JSON encoded with (URL-safe) base64.
  *
+ * This module is also bundled into the puzzle client (the editor), so it must
+ * not use Node-only APIs such as `Buffer`.
+ *
  *   {
  *     "version": 1,
  *     "title": "Keep the Sample",
@@ -32,7 +35,7 @@
  *       "archives": []
  *     },
  *     "player2": { ... },                // the (inactive) opponent
- *     "goal": [                         // optional, see ./goal.js (default: forge a key)
+ *     "goal": [                         // optional, see ./goal.mjs (default: forge a key)
  *       { "type": "amber", "min": 6 }
  *     ],
  *     "actions": [                       // optional setup script
@@ -46,7 +49,7 @@
  * other half is composed with it automatically.
  */
 
-const { compactGoal, validateGoal } = require('./goal.js');
+import { compactGoal, validateGoal } from './goal.mjs';
 
 const SCENARIO_VERSION = 1;
 
@@ -105,6 +108,8 @@ const ALLOWED_ACTIONS = [
 ];
 
 const BASE64_PATTERN = /^[A-Za-z0-9+/_-]*={0,2}$/;
+// String.fromCharCode(...bytes) overflows the call stack for large arrays.
+const BINARY_CHUNK_SIZE = 8192;
 
 function isPlainObject(value) {
     return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -534,9 +539,22 @@ function compactScenario(scenario) {
  * @returns {string}
  */
 function encodeValidatedScenario(scenario, { urlSafe = true } = {}) {
-    const json = JSON.stringify(scenario);
+    const bytes = new TextEncoder().encode(JSON.stringify(scenario));
+    let binary = '';
+    for (let offset = 0; offset < bytes.length; offset += BINARY_CHUNK_SIZE) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + BINARY_CHUNK_SIZE));
+    }
 
-    return Buffer.from(json, 'utf8').toString(urlSafe ? 'base64url' : 'base64');
+    const base64 = btoa(binary);
+
+    return urlSafe ? base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : base64;
+}
+
+function decodeBase64Text(code) {
+    const binary = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+
+    return new TextDecoder().decode(bytes);
 }
 
 /**
@@ -583,10 +601,7 @@ function decodeScenario(code) {
 
     let parsed;
     try {
-        const json = Buffer.from(cleaned.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString(
-            'utf8'
-        );
-        parsed = JSON.parse(json);
+        parsed = JSON.parse(decodeBase64Text(cleaned));
     } catch (err) {
         throw new Error('Scenario code does not contain valid JSON');
     }
@@ -599,7 +614,7 @@ function decodeScenario(code) {
     return result.scenario;
 }
 
-module.exports = {
+export {
     ALLOWED_ACTIONS,
     SCENARIO_VERSION,
     compactScenario,
