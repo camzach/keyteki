@@ -198,6 +198,11 @@ class ActionWindow extends UiPrompt {
     }
 
     continue() {
+        if (!this.isComplete()) {
+            // A puzzle is only solved once everything has resolved and the player can act.
+            this.game.checkPuzzleGoal();
+        }
+
         this.game.loopGuard.reset();
         return super.continue();
     }

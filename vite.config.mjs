@@ -58,7 +58,10 @@ export default defineConfig(({ mode }) => ({
         // The server serves public/ directly, and copying it would duplicate the card images
         copyPublicDir: false,
         rolldownOptions: {
-            input: path.resolve(import.meta.dirname, 'index.html')
+            input: {
+                main: path.resolve(import.meta.dirname, 'index.html'),
+                puzzle: path.resolve(import.meta.dirname, 'puzzle.html')
+            }
         }
     },
     publicDir: 'public'

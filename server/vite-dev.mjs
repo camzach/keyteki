@@ -1,7 +1,7 @@
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 
-export async function createViteMiddleware({ root }) {
+export async function createViteMiddleware({ root, template = 'index.html' }) {
     const vite = await createViteServer({
         root,
         server: { middlewareMode: true },
@@ -10,6 +10,6 @@ export async function createViteMiddleware({ root }) {
 
     return {
         vite,
-        templatePath: path.join(root, 'index.html')
+        templatePath: path.join(root, template)
     };
 }

@@ -380,15 +380,17 @@ const Over = ({ players, me, portrait, game, question, buttons, onButtonClick, o
                 </OverlayButton>
             </div>
             <TypingNote className='text-ink [text-shadow:0_1px_4px_#000]' />
-            <button
-                type='button'
-                onClick={requestLeave}
-                className='overlay-after pointer-events-auto flex items-center gap-1 rounded-sm px-2 py-1 text-xs font-semibold text-danger [text-shadow:0_1px_4px_#000] hover:underline'
-                style={after(landed + 550)}
-            >
-                <Icon icon={faRightFromBracket} />
-                {t('Leave Game')}
-            </button>
+            {!game.puzzle && (
+                <button
+                    type='button'
+                    onClick={requestLeave}
+                    className='overlay-after pointer-events-auto flex items-center gap-1 rounded-sm px-2 py-1 text-xs font-semibold text-danger [text-shadow:0_1px_4px_#000] hover:underline'
+                    style={after(landed + 550)}
+                >
+                    <Icon icon={faRightFromBracket} />
+                    {t('Leave Game')}
+                </button>
+            )}
             {confirmDialog}
         </div>
     );

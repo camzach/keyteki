@@ -4,11 +4,13 @@ const { cardCamel } = require('./chat-utils.js');
 /**
  * Shared implementation of the `setupTest` helper used by both the vitest
  * integration helper (`integrationhelper.js`) and the scenario runner
- * (`server/devtools/scenario/runner.js`). Keeping the body in one place
+ * (`server/scenario/runner.js`). Keeping the body in one place
  * ensures the two surfaces can't silently drift apart when new player fields
  * or initialisation steps are added.
  *
  * @param {Object} options - test setup options (player1/player2 state, phase, gameFormat)
+ * @param {boolean} [options.noFiller] - skip padding decks to the minimum size (scenario codes)
+ * @param {boolean} [options.shuffle] - shuffle decks before drawing starting hands; false keeps the authored deck order (default true)
  * @param {Object} ctx
  * @param {Object} ctx.game - the Game instance
  * @param {Object} ctx.player1 - PlayerInteractionWrapper for player 1
@@ -20,6 +22,19 @@ const { cardCamel } = require('./chat-utils.js');
  * @param {Function} [ctx.prepareDeck] - optional hook called with (deck, playerIndex) before selectDeck
  * @param {string[]} [ctx.playerNames] - optional default player names assigned to options.playerN.name
  */
+function setDeckOrder(wrapper, labels = []) {
+    const cards = wrapper.mixedListToCardList(labels, 'deck');
+
+    // First entry is the top of the pile, so walk in reverse.
+    for (const card of [...cards].reverse()) {
+        wrapper.moveCard(card, 'deck');
+    }
+
+    for (const card of wrapper.player.deck.slice(cards.length)) {
+        wrapper.player.removeCardFromPile(card);
+    }
+}
+
 function applySetupTest(options, ctx) {
     const { game, player1, player2, startGame, keepCards, deckBuilder, cardRegistry } = ctx;
 
@@ -30,13 +45,15 @@ function applySetupTest(options, ctx) {
         game.gameFormat = options.gameFormat;
     }
 
+    game.shuffleDecksAtStart = options.shuffle !== false;
+
     if (ctx.playerNames) {
         if (!options.player1.name) options.player1.name = ctx.playerNames[0];
         if (!options.player2.name) options.player2.name = ctx.playerNames[1];
     }
 
-    const player1Deck = deckBuilder.customDeck(options.player1);
-    const player2Deck = deckBuilder.customDeck(options.player2);
+    const player1Deck = deckBuilder.customDeck(options.player1, { noFiller: options.noFiller });
+    const player2Deck = deckBuilder.customDeck(options.player2, { noFiller: options.noFiller });
     if (ctx.prepareDeck) {
         ctx.prepareDeck(player1Deck, 0);
         ctx.prepareDeck(player2Deck, 1);
@@ -84,6 +101,13 @@ function applySetupTest(options, ctx) {
     player2.discard = options.player2.discard;
     player1.archives = options.player1.archives;
     player2.archives = options.player2.archives;
+
+    // Moving cards into their configured zones perturbs the draw pile, so
+    // restore the authored order when the opening shuffle was disabled.
+    if (options.shuffle === false) {
+        setDeckOrder(player1, options.player1.deck);
+        setDeckOrder(player2, options.player2.deck);
+    }
 
     for (const player of [player1, player2]) {
         const cards = ['inPlay', 'hand', 'discard', 'archives'].reduce(

@@ -37,6 +37,7 @@ const TimeLimit = require('./TimeLimit');
 const PlainTextGameChatFormatter = require('./PlainTextGameChatFormatter');
 const CardVisibility = require('./CardVisibility');
 const DiscardOrder = require('./discardOrder');
+const { isGoalMet } = require('../scenario/goal');
 const GameStats = require('./GameStats');
 
 const abandonedAfter = 5 * 60 * 1000;
@@ -786,6 +787,22 @@ class Game extends EventEmitter {
     }
 
     /**
+     * Declares a puzzle solved once its goal holds. Only called when the game
+     * has settled and the creator is back at the main action window, so
+     * the win never interrupts the resolution of an ability.
+     */
+    checkPuzzleGoal() {
+        if (this.winner || !this.puzzle || !this.puzzleGoal) {
+            return;
+        }
+
+        const creator = this.getPlayerByName(this.puzzleGoal.playerNames[0]);
+        if (this.activePlayer === creator && isGoalMet(this, this.puzzleGoal)) {
+            this.recordWinner(creator, 'puzzle solved');
+        }
+    }
+
+    /**
      * Display message declaring victory for one player, and record stats for
      * the game
      * @param {Player} winner
@@ -920,7 +937,9 @@ class Game extends EventEmitter {
             return;
         }
 
-        if (!this.isSpectator(player) && this.manualMode) {
+        // /restart is available without manual mode in puzzle games.
+        const commandsEnabled = this.manualMode || (this.puzzle && args[0] === '/restart');
+        if (!this.isSpectator(player) && commandsEnabled) {
             if (this.chatCommands.executeCommand(player, args[0], args)) {
                 this.checkGameState(true, player);
                 return;
@@ -1897,6 +1916,7 @@ class Game extends EventEmitter {
             id: this.savedGameId,
             players: players,
             previousWinner: this.previousWinner,
+            puzzle: !!this.puzzle,
             startedAt: this.startedAt,
             swap: this.swap,
             winReason: this.winReason,
@@ -1959,6 +1979,7 @@ class Game extends EventEmitter {
                 owner: this.owner,
                 players: playerState,
                 previousWinner: this.previousWinner,
+                puzzle: !!this.puzzle,
                 scenario: this.scenario,
                 showHand: this.showHand,
                 spectators: this.getSpectators().map((spectator) => {

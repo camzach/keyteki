@@ -77,7 +77,10 @@ class SetupPhase extends Phase {
 
     drawStartingHands() {
         for (const player of this.game.getPlayers()) {
-            this.game.actions.shuffleDeck().resolve(player, this.game.getFrameworkContext());
+            // Authored scenarios keep their draw pile in a known order.
+            if (this.game.shuffleDecksAtStart !== false) {
+                this.game.actions.shuffleDeck().resolve(player, this.game.getFrameworkContext());
+            }
             this.game.actions
                 .draw({ refill: true })
                 .resolve(player, this.game.getFrameworkContext());

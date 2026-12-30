@@ -56,8 +56,9 @@ class DeckBuilder {
 
     /*
         options: as player1 and player2 are described in setupTest #1514
+        noFiller: skip padding the deck up to the minimum size
     */
-    customDeck(player = {}) {
+    customDeck(player = {}, { noFiller = false } = {}) {
         let deck = [];
 
         for (const zone of ['deck', 'hand', 'inPlay', 'discard', 'archives']) {
@@ -73,23 +74,46 @@ class DeckBuilder {
 
         let houses = [];
         for (const label of deck) {
-            const card = this.getCard(label);
-            if (!houses.includes(card.house.toLowerCase())) {
-                houses.push(card.house.toLowerCase());
+            const house = this.getCard(label).house.toLowerCase();
+            if (!houses.includes(house)) {
+                houses.push(house);
+            }
+        }
+
+        if (houses.length > 3) {
+            // An upgrade from a fourth house can still be attached in setup.
+            const cards = deck.map((label) => this.getCard(label));
+            houses = [];
+            for (const card of cards.filter((c) => c.type !== 'upgrade')) {
+                const house = card.house.toLowerCase();
+                if (!houses.includes(house)) {
+                    houses.push(house);
+                }
+            }
+
+            if (houses.length > 3) {
+                throw new Error('More than 3 houses present');
+            }
+
+            for (const card of cards.filter((c) => c.type === 'upgrade')) {
+                const house = card.house.toLowerCase();
+                if (houses.length < 3 && !houses.includes(house)) {
+                    houses.push(house);
+                }
             }
         }
 
         const missingHouses = 3 - houses.length;
-        if (missingHouses < 0) {
-            throw new Error('More than 3 houses present');
-        } else if (missingHouses > 0) {
+        if (missingHouses > 0) {
             houses = houses.concat(
                 fillerHouses.filter((h) => !houses.includes(h)).slice(0, missingHouses)
             );
         }
 
-        while (deck.length < minDeck) {
-            deck = deck.concat(defaultFiller[houses[0]]);
+        if (!noFiller) {
+            while (deck.length < minDeck) {
+                deck = deck.concat(defaultFiller[houses[0]]);
+            }
         }
 
         return this.buildDeck(
@@ -181,5 +205,7 @@ class DeckBuilder {
         return cardsByName[0];
     }
 }
+
+DeckBuilder.defaultFiller = defaultFiller;
 
 module.exports = DeckBuilder;

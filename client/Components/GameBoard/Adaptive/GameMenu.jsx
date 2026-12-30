@@ -5,6 +5,7 @@ import {
     faFlag,
     faTrophy,
     faRightFromBracket,
+    faRotateRight,
     faUpRightAndDownLeftFromCenter,
     faUsers,
     faWrench
@@ -44,6 +45,7 @@ const MenuText = ({ label, description }) => (
 const priority = [
     'settings',
     'result',
+    'restart',
     'leave',
     'manual',
     'concede',
@@ -99,6 +101,7 @@ const GameMenu = ({ items: given, after }) => {
         }
     }, [navMenu]);
 
+    const puzzle = !!currentGame?.puzzle;
     const spectatorsLabel = t('{{users}} spectators', { users: spectators.length });
     const items = [
         currentGame?.winner &&
@@ -111,7 +114,7 @@ const GameMenu = ({ items: given, after }) => {
                 named: true,
                 run: replayEndOverlay
             },
-        {
+        !puzzle && {
             key: 'spectators',
             group: 'watch',
             icon: faUsers,
@@ -121,8 +124,9 @@ const GameMenu = ({ items: given, after }) => {
             run: () => setSpectatorsSeen(spectators.length),
             barOnly: true
         },
-        ...given,
+        ...given.filter((item) => !(puzzle && ['manual', 'mute'].includes(item.key))),
         !spectating &&
+            !puzzle &&
             opponent && {
                 key: 'report',
                 group: 'tools',
@@ -139,7 +143,16 @@ const GameMenu = ({ items: given, after }) => {
                 label: full ? t('Leave full screen') : t('Full screen'),
                 run: toggleFullscreen
             },
+        currentGame?.puzzle && {
+            key: 'restart',
+            group: 'tools',
+            icon: faRotateRight,
+            label: t('Restart Puzzle'),
+            named: true,
+            run: () => dispatch(gameSendMessage('chat', '/restart'))
+        },
         !spectating &&
+            !currentGame?.puzzle &&
             !currentGame?.winner && {
                 key: 'concede',
                 group: 'out',
@@ -149,7 +162,7 @@ const GameMenu = ({ items: given, after }) => {
                 leaving: true,
                 run: concede
             },
-        {
+        !currentGame?.puzzle && {
             key: 'leave',
             group: 'out',
             icon: faRightFromBracket,
@@ -291,7 +304,7 @@ const GameMenu = ({ items: given, after }) => {
     );
     const tools = inMenu.filter((item) => !item.leaving && item.key !== 'result');
     const ways = inMenu.filter((item) => item.leaving || item.key === 'result');
-    const showMenu = inMenu.length > 0 || !inBar.has('spectators');
+    const showMenu = inMenu.length > 0 || (!puzzle && !inBar.has('spectators'));
     useEffect(() => {
         if (!showMenu) {
             setMenuOpen(false);
@@ -385,29 +398,33 @@ const GameMenu = ({ items: given, after }) => {
                             aria-label={t('Game menu')}
                             onAction={(key) => run(String(key))}
                         >
-                            <Dropdown.Section>
-                                <Dropdown.Item
-                                    id='spectators-status'
-                                    textValue={spectatorsLabel}
-                                    className={classNames('gap-2', {
-                                        'text-warning': newSpectators
-                                    })}
-                                >
-                                    <Icon icon={faUsers} className='w-4' />
-                                    <MenuText
-                                        label={spectatorsLabel}
-                                        description={spectatorNames}
-                                    />
-                                    <Icon
-                                        icon={faChevronRight}
-                                        className='ml-auto text-xs text-ink-faint'
-                                    />
-                                </Dropdown.Item>
-                            </Dropdown.Section>
+                            {!puzzle && (
+                                <Dropdown.Section>
+                                    <Dropdown.Item
+                                        id='spectators-status'
+                                        textValue={spectatorsLabel}
+                                        className={classNames('gap-2', {
+                                            'text-warning': newSpectators
+                                        })}
+                                    >
+                                        <Icon icon={faUsers} className='w-4' />
+                                        <MenuText
+                                            label={spectatorsLabel}
+                                            description={spectatorNames}
+                                        />
+                                        <Icon
+                                            icon={faChevronRight}
+                                            className='ml-auto text-xs text-ink-faint'
+                                        />
+                                    </Dropdown.Item>
+                                </Dropdown.Section>
+                            )}
                             {[tools, ways]
                                 .filter((list) => list.length > 0)
-                                .flatMap((list) => [
-                                    <Separator key={`${list[0].key}-separator`} />,
+                                .flatMap((list, index) => [
+                                    (index > 0 || !puzzle) && (
+                                        <Separator key={`${list[0].key}-separator`} />
+                                    ),
                                     <Dropdown.Section key={`${list[0].key}-section`}>
                                         {list.map(menuItem)}
                                     </Dropdown.Section>
@@ -426,16 +443,20 @@ const GameMenu = ({ items: given, after }) => {
                     />,
                     document.body
                 )}
-            <SpectatorDialog
-                isOpen={watching}
-                onOpenChange={setWatching}
-                spectators={spectators}
-                muted={muted}
-                onToggleMute={
-                    spectating ? undefined : () => dispatch(gameSendMessage('toggleMuteSpectators'))
-                }
-                onReport={reportPlayer}
-            />
+            {!puzzle && (
+                <SpectatorDialog
+                    isOpen={watching}
+                    onOpenChange={setWatching}
+                    spectators={spectators}
+                    muted={muted}
+                    onToggleMute={
+                        spectating
+                            ? undefined
+                            : () => dispatch(gameSendMessage('toggleMuteSpectators'))
+                    }
+                    onReport={reportPlayer}
+                />
+            )}
             {reportTarget && (
                 <ReportDialog target={reportTarget} onClose={() => setReportTarget(undefined)} />
             )}
